@@ -1,0 +1,226 @@
+{
+  "version": 1,
+  "note": "Small hand-labelled seed set for the optional ranking model. Labels are analyst judgements, not measured tool effectiveness.",
+  "examples": [
+    {
+      "name": "External perimeter discovery",
+      "description": "Map the public address space and open services before deeper testing.",
+      "objectives": "Identify live hosts and exposed ports on the authorised external range.",
+      "category": "reconnaissance",
+      "operating_system": "any",
+      "environment": "external perimeter",
+      "techniques": ["T1595", "T1046"],
+      "preferred_tools": ["nmap", "rustscan"]
+    },
+    {
+      "name": "Subdomain surface mapping",
+      "description": "Find public subdomains and related DNS assets for the approved domain.",
+      "objectives": "Enumerate subdomains and certificate transparency entries for example.org.",
+      "category": "asset_discovery",
+      "operating_system": "any",
+      "environment": "external perimeter",
+      "techniques": ["T1590", "T1596"],
+      "preferred_tools": ["amass"]
+    },
+    {
+      "name": "Public OSINT collection",
+      "description": "Collect public email addresses and employee names from open sources.",
+      "objectives": "Gather public-facing contact and host information for awareness reporting.",
+      "category": "reconnaissance",
+      "operating_system": "any",
+      "environment": "external perimeter",
+      "techniques": ["T1589", "T1593"],
+      "preferred_tools": ["theharvester", "amass"]
+    },
+    {
+      "name": "Web technology fingerprinting",
+      "description": "Identify web servers, frameworks and CMS versions on approved sites.",
+      "objectives": "Document server and framework versions for the target web estate.",
+      "category": "enumeration",
+      "operating_system": "any",
+      "environment": "web application",
+      "techniques": ["T1592"],
+      "preferred_tools": ["whatweb", "nikto"]
+    },
+    {
+      "name": "Content discovery",
+      "description": "Discover hidden paths and files on the authorised web application.",
+      "objectives": "Enumerate directories and parameters using an approved wordlist.",
+      "category": "enumeration",
+      "operating_system": "linux",
+      "environment": "web application",
+      "techniques": ["T1595", "T1083"],
+      "preferred_tools": ["ffuf"]
+    },
+    {
+      "name": "Web vulnerability assessment",
+      "description": "Test the application for injection and misconfiguration issues with a proxy.",
+      "objectives": "Manually verify authentication, access control and injection findings.",
+      "category": "vulnerability_assessment",
+      "operating_system": "linux",
+      "environment": "web application",
+      "techniques": ["T1190"],
+      "preferred_tools": ["burp-suite", "owasp-zap"]
+    },
+    {
+      "name": "Automated web scan",
+      "description": "Run a baseline automated scan against a staging web application.",
+      "objectives": "Produce a triaged list of common web findings for the staging build.",
+      "category": "vulnerability_assessment",
+      "operating_system": "linux",
+      "environment": "web application",
+      "techniques": ["T1190"],
+      "preferred_tools": ["owasp-zap", "nikto"]
+    },
+    {
+      "name": "TLS configuration review",
+      "description": "Check allowed protocols, ciphers and certificate chains on public endpoints.",
+      "objectives": "Confirm TLS settings meet the internal baseline.",
+      "category": "vulnerability_assessment",
+      "operating_system": "linux",
+      "environment": "external perimeter",
+      "techniques": ["T1046"],
+      "preferred_tools": ["testssl.sh"]
+    },
+    {
+      "name": "Server misconfiguration review",
+      "description": "Look for default files and outdated server versions on approved hosts.",
+      "objectives": "Find risky server configuration on the staging web tier.",
+      "category": "vulnerability_assessment",
+      "operating_system": "linux",
+      "environment": "web application",
+      "techniques": ["T1190"],
+      "preferred_tools": ["nikto", "whatweb"]
+    },
+    {
+      "name": "Active Directory relationship review",
+      "description": "Map directory relationships and privilege paths before remediation.",
+      "objectives": "Identify high-impact privilege paths in the lab domain.",
+      "category": "privilege_escalation_assessment",
+      "operating_system": "windows",
+      "environment": "active directory",
+      "techniques": ["T1087.002", "T1069.002"],
+      "preferred_tools": ["bloodhound"]
+    },
+    {
+      "name": "Domain posture scoring",
+      "description": "Score directory configuration risks and trust settings.",
+      "objectives": "Produce a prioritised configuration remediation list.",
+      "category": "vulnerability_assessment",
+      "operating_system": "windows",
+      "environment": "active directory",
+      "techniques": ["T1482"],
+      "preferred_tools": ["pingcastle", "purple-knight"]
+    },
+    {
+      "name": "Identity exposure indicators",
+      "description": "Review identity indicators of exposure in the directory.",
+      "objectives": "List exposed identity configurations with remediation guidance.",
+      "category": "remediation",
+      "operating_system": "windows",
+      "environment": "active directory",
+      "techniques": ["T1078.002"],
+      "preferred_tools": ["purple-knight", "pingcastle"]
+    },
+    {
+      "name": "SMB service validation",
+      "description": "Verify SMB signing and share exposure on approved file servers.",
+      "objectives": "Check SMB configuration with approved read-only credentials.",
+      "category": "enumeration",
+      "operating_system": "linux",
+      "environment": "internal network",
+      "techniques": ["T1021.002", "T1087.002"],
+      "preferred_tools": ["netexec", "nmap"]
+    },
+    {
+      "name": "Lateral movement detection check",
+      "description": "Validate that remote service authentication attempts raise alerts.",
+      "objectives": "Confirm detection coverage for remote service logons.",
+      "category": "detection_validation",
+      "operating_system": "windows",
+      "environment": "active directory",
+      "techniques": ["T1021.002"],
+      "preferred_tools": ["netexec", "wireshark"]
+    },
+    {
+      "name": "Network traffic baseline",
+      "description": "Capture internal traffic during a controlled test to validate detections.",
+      "objectives": "Record and inspect traffic for unexpected protocols.",
+      "category": "detection_validation",
+      "operating_system": "linux",
+      "environment": "internal network",
+      "techniques": ["T1040"],
+      "preferred_tools": ["wireshark", "tcpdump"]
+    },
+    {
+      "name": "Server capture for later review",
+      "description": "Record packets on a production host with a narrow filter.",
+      "objectives": "Create a pcap for offline protocol analysis.",
+      "category": "collection",
+      "operating_system": "linux",
+      "environment": "on-premises",
+      "techniques": ["T1040"],
+      "preferred_tools": ["tcpdump"]
+    },
+    {
+      "name": "Memory image analysis",
+      "description": "Inspect a lawfully acquired memory image for suspicious processes.",
+      "objectives": "Extract process and injection artefacts from the memory image.",
+      "category": "persistence_analysis",
+      "operating_system": "linux",
+      "environment": "incident response",
+      "techniques": ["T1055", "T1059"],
+      "preferred_tools": ["volatility3"]
+    },
+    {
+      "name": "Disk evidence review",
+      "description": "Review an acquired disk image for persistence artefacts.",
+      "objectives": "Identify autorun and startup artefacts in the evidence image.",
+      "category": "persistence_analysis",
+      "operating_system": "linux",
+      "environment": "incident response",
+      "techniques": ["T1547"],
+      "preferred_tools": ["autopsy"]
+    },
+    {
+      "name": "Super timeline construction",
+      "description": "Combine file system and event artefacts into one timeline.",
+      "objectives": "Build a chronological view of activity around the incident window.",
+      "category": "collection",
+      "operating_system": "linux",
+      "environment": "incident response",
+      "techniques": ["T1070"],
+      "preferred_tools": ["plaso"]
+    },
+    {
+      "name": "Malware rule validation",
+      "description": "Test detection rules against known samples in the lab.",
+      "objectives": "Confirm rules match the sample set without false positives.",
+      "category": "detection_validation",
+      "operating_system": "linux",
+      "environment": "detection engineering",
+      "techniques": ["T1027"],
+      "preferred_tools": ["yara"]
+    },
+    {
+      "name": "Authenticated infrastructure scan",
+      "description": "Run an authenticated vulnerability scan across the internal estate.",
+      "objectives": "Produce a prioritised vulnerability report for the patch team.",
+      "category": "vulnerability_assessment",
+      "operating_system": "linux",
+      "environment": "internal network",
+      "techniques": ["T1595"],
+      "preferred_tools": ["greenbone-openvas"]
+    },
+    {
+      "name": "Remediation verification",
+      "description": "Rescan fixed hosts to confirm the reported issues are closed.",
+      "objectives": "Verify remediation with the same scanner configuration.",
+      "category": "remediation",
+      "operating_system": "linux",
+      "environment": "internal network",
+      "techniques": ["T1595"],
+      "preferred_tools": ["greenbone-openvas", "nmap"]
+    }
+  ]
+}

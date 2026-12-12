@@ -1,0 +1,66 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nexus-attack-path"
+version = "0.1.0.dev0"
+description = "NEXUS - Attack Path Intelligence Platform: a Linux-native desktop tool for authorized attack-path modelling and explainable security-tool recommendations."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "0x7f3a" }]
+keywords = ["security", "mitre-attack", "attack-path", "recommendation", "desktop"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: X11 Applications :: Qt",
+    "Intended Audience :: Information Technology",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Topic :: Security",
+]
+dependencies = [
+    "PySide6>=6.5",
+    "networkx>=3.1",
+    "numpy>=1.24",
+    "pydantic>=2.5",
+]
+
+[project.optional-dependencies]
+ml = [
+    "scikit-learn>=1.3",
+]
+semantic = [
+    "sentence-transformers>=2.2",
+]
+dev = [
+    "pytest>=7.4",
+    "scikit-learn>=1.3",
+]
+
+[project.scripts]
+nexus = "nexus.desktop.launcher:main"
+
+[project.urls]
+Homepage = "https://github.com/0x7f3a/NEXUS"
+Repository = "https://github.com/0x7f3a/NEXUS"
+Documentation = "https://github.com/0x7f3a/NEXUS/tree/main/docs"
+
+[tool.setuptools.packages.find]
+include = ["nexus*"]
+
+[tool.setuptools.package-data]
+"nexus.catalog" = ["data/*.json"]
+"nexus.mitre" = ["data/*.json"]
+"nexus.ml" = ["data/*.json"]
+"nexus.recommender" = ["models/*.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+filterwarnings = ["ignore::DeprecationWarning"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"

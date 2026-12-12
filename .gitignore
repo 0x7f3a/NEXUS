@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+
+# Tooling
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# NEXUS local artifacts
+*.nexus.json
+reports/
+models/*.txt
+models/*.pkl
+models/*.joblib
+.qtlibs/
+
+# Editors / OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
