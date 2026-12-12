@@ -243,7 +243,7 @@ class EmptyState(QWidget):
     ) -> None:
         super().__init__(parent)
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(0, 40, 0, 24)
+        layout.setContentsMargins(40, 40, 40, 24)
         layout.setSpacing(SPACE["sm"])
         layout.setAlignment(Qt.AlignTop | Qt.AlignHCenter)
 
@@ -257,7 +257,6 @@ class EmptyState(QWidget):
         body_label.setProperty("role", "muted")
         body_label.setAlignment(Qt.AlignCenter)
         body_label.setWordWrap(True)
-        body_label.setMaximumWidth(460)
         layout.addWidget(glyph)
         layout.addSpacing(4)
         layout.addWidget(title_label)
