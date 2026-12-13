@@ -113,7 +113,7 @@ def format_markdown_report(project: Project, analysis: AnalysisResult) -> str:
                 f"#### {rec.rank}. {rec.name} — score {rec.score:.2f}",
                 "",
                 f"- Category: {rec.category}",
-                f"- Platform compatible: {'yes' if rec.platform_compatible else 'no'}",
+                f"- Runs on this machine: {'yes' if rec.platform_compatible else 'no'}",
                 f"- Documentation: {rec.documentation_url}",
                 "",
                 rec.description,

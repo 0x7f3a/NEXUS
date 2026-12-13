@@ -79,7 +79,9 @@ class RecommendationCard(Card):
             layout.addWidget(technique)
 
         compatibility = QHBoxLayout()
-        compatible = QLabel("Platform compatible" if rec.platform_compatible else "Platform not listed")
+        compatible = QLabel(
+            "Runs on this machine" if rec.platform_compatible else "Not listed for this machine"
+        )
         compatible.setStyleSheet(
             f"color: {COLORS.ok if rec.platform_compatible else '#C7736A'}; font-size: 10.5px;"
         )

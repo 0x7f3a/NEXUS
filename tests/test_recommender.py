@@ -64,10 +64,35 @@ def test_platform_compatibility_is_reported(catalog, settings):
         environment="active directory",
         techniques=["T1482"],
     )
-    result = _engine(catalog, settings).recommend_for_node(node)
+    result = _engine(catalog, settings, host_platform="windows").recommend_for_node(node)
     by_id = {rec.tool_id: rec for rec in result.recommendations}
     assert "pingcastle" in by_id
     assert by_id["pingcastle"].platform_compatible is True
+    assert any("this machine" in reason for reason in by_id["pingcastle"].reasons)
+
+
+def test_windows_only_tool_is_flagged_on_a_linux_machine(catalog, settings):
+    node = GraphNode(
+        name="Domain posture",
+        category=NodeCategory.VULNERABILITY_ASSESSMENT,
+        description="Review Active Directory configuration risk.",
+        objectives="Score domain configuration weaknesses.",
+        operating_system="windows",
+        environment="active directory",
+        techniques=["T1482"],
+    )
+    result = _engine(catalog, settings, host_platform="linux").recommend_for_node(node)
+    pingcastle = next(rec for rec in result.recommendations if rec.tool_id == "pingcastle")
+    assert pingcastle.platform_compatible is False
+    assert any("linux" in reason for reason in pingcastle.reasons)
+
+
+def test_default_cutoff_hides_weak_matches(catalog):
+    settings = Settings()
+    assert settings.min_recommendation_score == 0.30
+    node = GraphNode(name="Generic stage", category=NodeCategory.CUSTOM)
+    result = _engine(catalog, settings).recommend_for_node(node)
+    assert all(rec.score >= settings.min_recommendation_score for rec in result.recommendations)
 
 
 def test_alternatives_do_not_include_self(catalog, settings):

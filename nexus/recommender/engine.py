@@ -90,11 +90,13 @@ class RecommendationEngine:
         settings: Settings | None = None,
         ranker: Ranker | None = None,
         mitre: MitreIndex | None = None,
+        host_platform: str | None = None,
     ) -> None:
         self.catalog = catalog
         self.settings = settings or Settings()
         self.ranker = ranker or resolve_ranker(self.settings.ranking_model_path)
-        self.extractor = FeatureExtractor(catalog.tools)
+        self.extractor = FeatureExtractor(catalog.tools, host_platform=host_platform)
+        self.host_platform = self.extractor.host_platform
         self.mitre = mitre
         self.semantic = SemanticModel(self.settings.semantic_backend)
 
@@ -145,6 +147,7 @@ class RecommendationEngine:
             category=node.category.label,
             signals={
                 "operating_system": node.operating_system,
+                "host_platform": self.host_platform,
                 "environment": node.environment,
                 "techniques": list(node.techniques),
                 "objectives_present": bool(node.objectives.strip()),
@@ -172,11 +175,13 @@ class RecommendationEngine:
                     description=tool.description,
                     score=round(score, 4),
                     rank=rank,
-                    reasons=build_reasons(node, tool, features, matched_ids, neighbours),
+                    reasons=build_reasons(
+                        node, tool, features, matched_ids, neighbours, self.host_platform
+                    ),
                     matched_capabilities=matched_capabilities(node, tool),
                     matched_techniques=self._technique_names(matched_ids),
                     score_breakdown=feature_contributions(features, self.ranker.weights),
-                    platform_compatible=tool.supports(node.operating_system),
+                    platform_compatible=tool.supports(self.host_platform),
                     prerequisites=[*tool.input_requirements, *tool.dependencies],
                     limitations=list(tool.limitations),
                     alternatives=build_alternatives(tool, candidates),

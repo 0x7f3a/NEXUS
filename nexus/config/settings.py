@@ -22,7 +22,8 @@ theme = "dark"
 
 # Recommendation engine
 max_recommendations_per_node = 5
-min_recommendation_score = 0.15
+# 0.30 hides weak matches; lower it to see more candidates
+min_recommendation_score = 0.30
 # auto | token | sentence-transformers
 semantic_backend = "auto"
 # path to a trained ranking model, empty for none
@@ -84,7 +85,7 @@ class Settings:
 
     theme: str = "dark"
     max_recommendations_per_node: int = 5
-    min_recommendation_score: float = 0.15
+    min_recommendation_score: float = 0.30
     semantic_backend: str = "auto"
     ranking_model: str = ""
     allow_network: bool = True
