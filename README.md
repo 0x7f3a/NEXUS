@@ -194,7 +194,7 @@ For every stage, NEXUS builds an inspectable feature vector:
 | Feature | Meaning |
 | --- | --- |
 | `category_match` | Stage category inside the tool's documented scope |
-| `platform_match` | Tool documents support for the stage OS |
+| `platform_match` | Tool is listed for this machine's OS; the stage OS is the target |
 | `environment_match` | Stage environment overlaps the tool's environments |
 | `technique_overlap` | Fraction of stage ATT&CK techniques listed for the tool |
 | `objective_similarity` | Token cosine between objectives/description and tool capabilities |
@@ -213,8 +213,8 @@ reports. Explanations are generated from the actual feature values. See
 - Evaluation: `scripts/evaluate_model.py` on the 22-example analyst-labelled seed set.
 - Shipped optional artifact: `nexus/recommender/models/ranking-v1.json`. **It is not enabled by
   default.** Select it in Settings to use it; results are then labelled "Trained linear ranker v1".
-- Measured on the seed set used for training (not a generalisation estimate): training AUC 0.9711;
-  precision@3 0.4697 vs 0.4394 baseline; MRR 0.9545 vs 0.9205; coverage 1.00 vs 0.9545.
+- Measured on the seed set used for training (not a generalisation estimate): training AUC 0.9701;
+  precision@3 0.4697 vs 0.4242 baseline; MRR 0.9545 vs 0.9205; coverage 1.00 vs 0.9545.
 - LightGBM and Sentence Transformers are optional and not required. The shipped inference path has
   no ML dependency. No cloud inference is used.
 

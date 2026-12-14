@@ -19,7 +19,7 @@ input requirements, dependencies, limitations, ATT&CK mappings and environments.
 | Feature | Definition |
 | --- | --- |
 | `category_match` | 1 if the stage category is in `tool.node_categories`, else 0 |
-| `platform_match` | 1 if `tool.platforms` includes the stage OS (or the tool supports all), else 0 |
+| `platform_match` | 1 if `tool.platforms` includes the OS that runs NEXUS (or the tool supports all), else 0. The stage OS is the target, not the host |
 | `environment_match` | Token overlap between stage environment and tool environments; 0.5 when the stage gives none |
 | `technique_overlap` | `|stage techniques ∩ tool techniques| / |stage techniques|` |
 | `objective_similarity` | IDF-weighted cosine between objectives + description and tool capabilities |
@@ -49,7 +49,7 @@ The deterministic baseline is a normalised weighted sum:
 score = Σ(weight_i × feature_i) / Σ(weight_i)
 ```
 
-Results below `min_recommendation_score` (default 0.15) are dropped; the remaining list is sorted and
+Results below `min_recommendation_score` (default 0.30) are dropped; the remaining list is sorted and
 limited to `max_recommendations_per_node` (default 5). Both are configurable in Settings.
 
 Scores are relative to the curated catalog, not a measurement of real-world effectiveness. The
@@ -62,7 +62,7 @@ report and UI say so.
 - whether the stage category is inside or outside the tool's documented scope,
 - which documented capabilities overlap the objectives,
 - which ATT&CK techniques the tool lists that this stage also uses,
-- platform compatibility, including an explicit warning when the OS is not listed,
+- whether the tool is listed for the machine that runs NEXUS, with an explicit warning when it is not,
 - environment fit when the stage provides one,
 - connected stages that also fall inside the tool's scope,
 - a note when the stage provides too little context.
@@ -80,7 +80,7 @@ No confidence values are fabricated.
   "version": "v1",
   "method": "logistic-regression",
   "weights": {"category_match": 0.155, "...": 0.0},
-  "metrics": {"training_auc": 0.9711}
+  "metrics": {"training_auc": 0.9701}
 }
 ```
 
@@ -110,12 +110,13 @@ generalisation estimates:
 
 | Metric | Baseline | Trained v1 |
 | --- | --- | --- |
-| Precision@3 | 0.4394 | 0.4697 |
+| Precision@3 | 0.4242 | 0.4697 |
 | Mean reciprocal rank | 0.9205 | 0.9545 |
 | Coverage | 0.9545 | 1.0000 |
-| Training AUC | — | 0.9711 |
+| Training AUC | — | 0.9701 |
 
 The dataset is small. Treat the trained ranker as experimental; the baseline remains the default.
+
 
 ## Semantic backend
 
@@ -133,6 +134,6 @@ are not the tool itself. They are informational, not ranked recommendations.
 
 - The catalog is curated, not exhaustive; absence of a tool is not a statement about it.
 - Text similarity rewards shared vocabulary, not assessment quality.
-- Platform filtering is based on documented support, not tested installations.
+- Platform filtering checks the machine that runs NEXUS, not the target OS; it uses documented support, not tested installations.
 - Graph context is a simple neighbour-category affinity, not path analysis.
 - LightGBM is not used in the shipped inference path; see the architecture trade-offs.

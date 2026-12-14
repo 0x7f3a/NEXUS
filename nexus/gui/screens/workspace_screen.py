@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import Signal
+from pydantic import ValidationError
 from PySide6.QtWidgets import (
     QDialog,
     QFrame,
@@ -12,10 +13,9 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from nexus.core.graph_engine import GraphEngine
 from nexus.core.models import GraphEdge, GraphNode, NodeCategory, NodeStatus, Project
 from nexus.desktop.context import AppContext
-from nexus.desktop.theme import COLORS, SIZES, SPACE
+from nexus.desktop.theme import COLORS, SIZES
 from nexus.gui.dialogs.project_dialogs import confirm, error
 from nexus.gui.dialogs.technique_picker import TechniquePickerDialog
 from nexus.gui.graph.canvas import GraphCanvas
@@ -224,7 +224,9 @@ class WorkspaceScreen(QWidget):
         self.count_label.setText(
             f"{len(self.project.nodes)} stages · {len(self.project.edges)} connections"
         )
-        self.method_label.setText(f"Method: {self.context.analysis_for_current_project().method if self.context.analysis_for_current_project() else 'Deterministic baseline'}")
+        analysis = self.context.analysis_for_current_project()
+        method = analysis.method if analysis is not None else self.context.settings_method_label
+        self.method_label.setText(f"Method: {method}")
 
     # -- project lifecycle -----------------------------------------------
     def load_project(self, project: Project) -> None:
@@ -281,8 +283,18 @@ class WorkspaceScreen(QWidget):
     def connect_nodes(self, source: str, target: str) -> None:
         if self.project is None:
             return
+        # Check first so a rejected connection does not add an empty undo step.
+        if self.project.node(source) is None or self.project.node(target) is None:
+            self.status_message.emit("Both stages must exist.")
+            return
+        if source == target:
+            self.status_message.emit("A stage cannot connect to itself.")
+            return
+        if self.project.is_connected(source, target):
+            self.status_message.emit("This connection already exists.")
+            return
+        self._snapshot()
         try:
-            self._snapshot()
             edge = self.project.add_edge(GraphEdge(source=source, target=target))
         except ValueError as exc:
             self.status_message.emit(str(exc).capitalize() + ".")
@@ -367,6 +379,13 @@ class WorkspaceScreen(QWidget):
         }
         if all(getattr(node, key) == value for key, value in changes.items()):
             self.status_message.emit("No changes to apply.")
+            return
+        try:
+            GraphNode.model_validate({**node.model_dump(), **changes})
+        except ValidationError as exc:
+            first = exc.errors()[0] if exc.errors() else {}
+            field = ".".join(str(part) for part in first.get("loc", ())) or "value"
+            self.status_message.emit(f"Could not update stage: {field} — {first.get('msg', 'invalid value')}.")
             return
         self._snapshot()
         for key, value in changes.items():

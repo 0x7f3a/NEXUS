@@ -26,7 +26,7 @@ from nexus import APP_DESCRIPTION, APP_NAME, __version__
 from nexus.core.models import Project
 from nexus.desktop.branding import app_icon
 from nexus.desktop.context import AppContext
-from nexus.desktop.theme import COLORS, SIZES, Typography, apply_theme
+from nexus.desktop.theme import COLORS, SIZES, Typography
 from nexus.desktop.workers import AnalysisWorker
 from nexus.gui.dialogs.project_dialogs import ProjectDialog, ask_text, confirm, error, information
 from nexus.gui.navigation import NavigationRail
@@ -254,8 +254,8 @@ class MainWindow(QMainWindow):
         else:
             suffix = " · UNSAVED" if self.workspace.has_unsaved() else ""
             self.project_chip.setText(project.name.upper() + suffix)
-            self.rail.set_workspace_enabled(True)
-            self.rail.set_active(self._active_key())
+        self.rail.set_workspace_enabled(project is not None)
+        self.rail.set_active(self._active_key())
         self.method_chip.setText(self.context.settings_method_label.upper())
 
     def _active_key(self) -> str:
@@ -548,5 +548,10 @@ class MainWindow(QMainWindow):
             event.ignore()
             return
         if self._worker is not None and self._worker.isRunning():
-            self._worker.wait(3000)
+            # Destroying a running QThread aborts the process, so wait for the
+            # local analysis and keep the window open if it takes too long.
+            if not self._worker.wait(15000):
+                self.status("Analysis is still running. Close again when it finishes.")
+                event.ignore()
+                return
         event.accept()

@@ -7,7 +7,9 @@ node and the curated tool metadata. No hidden service is involved.
 from __future__ import annotations
 
 import math
+import platform
 import re
+import sys
 from collections import Counter
 from dataclasses import asdict, dataclass, fields
 
@@ -94,10 +96,26 @@ DEFAULT_WEIGHTS: dict[str, float] = {
 }
 
 
+def current_host_platform() -> str:
+    """Return the platform NEXUS runs on, in the catalog's spelling.
+
+    `tool.platforms` lists the systems a tool runs on, not the systems it
+targets. The stage OS stays a separate fact.
+    """
+    if sys.platform.startswith("win"):
+        return "windows"
+    if sys.platform == "darwin":
+        return "macos"
+    if sys.platform.startswith("linux"):
+        return "linux"
+    return (platform.system() or "any").strip().lower()
+
+
 class FeatureExtractor:
     """Builds comparable tool profiles and node feature vectors."""
 
-    def __init__(self, tools: list[Tool]) -> None:
+    def __init__(self, tools: list[Tool], host_platform: str | None = None) -> None:
+        self.host_platform = (host_platform or current_host_platform()).strip().lower()
         self.tool_tokens: dict[str, Counter[str]] = {}
         self.capability_tokens: dict[str, Counter[str]] = {}
         document_frequency: Counter[str] = Counter()
@@ -134,11 +152,12 @@ class FeatureExtractor:
         neighbour_categories: set[NodeCategory] | None = None,
     ) -> FeatureVector:
         node_counter = self.node_counter(node)
-        tool_counter = self.tool_tokens[tool.id]
-        capability_counter = self.capability_tokens[tool.id]
+        capability_counter = self.capability_tokens.get(tool.id) or Counter(
+            tokenize(" ".join(tool.capabilities))
+        )
 
         category_match = 1.0 if node.category in tool.node_categories else 0.0
-        platform_match = 1.0 if tool.supports(node.operating_system) else 0.0
+        platform_match = 1.0 if tool.supports(self.host_platform) else 0.0
 
         environment_tokens = token_set(node.environment)
         tool_environments = token_set(" ".join(tool.environments))

@@ -80,7 +80,9 @@ TECHNIQUE_ID_PATTERN = re.compile(r"^T\d{4}(?:\.\d{3})?$")
 class GraphNode(BaseModel):
     """One assessment stage in a project graph."""
 
-    model_config = ConfigDict(extra="forbid")
+    # Validate on assignment so an editor cannot write a value that the model
+    # would refuse to load again (which made saved projects unreadable).
+    model_config = ConfigDict(extra="forbid", validate_assignment=True)
 
     id: str = Field(default_factory=lambda: new_id("n-"), max_length=64)
     name: str = Field(default="", max_length=120)

@@ -16,7 +16,6 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from nexus.core.graph_engine import GraphEngine
 from nexus.core.models import CATEGORY_LABELS, GraphNode, NodeCategory, NodeStatus, Project
 from nexus.desktop.theme import COLORS, SPACE
 from nexus.gui.icons import make_icon
@@ -377,9 +376,9 @@ class NodeEditor(QFrame):
     def _apply(self) -> None:
         if self.node is None:
             return
+        # The workspace reloads the node after a successful apply, which clears
+        # this flag. A rejected value therefore stays marked as unapplied.
         self.applied.emit(self.node.id, self._values())
-        self._dirty = False
-        self._update_dirty_label()
 
     def _revert(self) -> None:
         self.load_node(self.node)

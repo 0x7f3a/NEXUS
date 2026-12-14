@@ -7,6 +7,7 @@ from nexus.recommender.features import (
     DEFAULT_WEIGHTS,
     FeatureExtractor,
     cosine,
+    current_host_platform,
     matched_capabilities,
     tokenize,
 )
@@ -52,12 +53,25 @@ def test_features_are_bounded(catalog):
     assert set(features.as_dict()) == set(DEFAULT_WEIGHTS)
 
 
-def test_platform_mismatch(catalog):
-    extractor = FeatureExtractor(catalog.tools)
+def test_host_platform_is_a_catalog_name():
+    assert current_host_platform() in {"linux", "windows", "macos", "any"}
+
+
+def test_platform_match_uses_the_machine_that_runs_the_tool(catalog):
+    extractor = FeatureExtractor(catalog.tools, host_platform="linux")
     node = _node()
-    node.operating_system = "linux"
-    features = extractor.extract(node, catalog.get("pingcastle"), set())
-    assert features.platform_match == 0.0
+    node.operating_system = "windows"
+    assert extractor.extract(node, catalog.get("ffuf"), set()).platform_match == 1.0
+    assert extractor.extract(node, catalog.get("pingcastle"), set()).platform_match == 0.0
+
+
+def test_platform_match_ignores_the_stage_target_os(catalog):
+    extractor = FeatureExtractor(catalog.tools, host_platform="linux")
+    node = _node()
+    linux_target = extractor.extract(node, catalog.get("ffuf"), set()).platform_match
+    node.operating_system = "windows"
+    windows_target = extractor.extract(node, catalog.get("ffuf"), set()).platform_match
+    assert linux_target == windows_target == 1.0
 
 
 def test_matched_capabilities(catalog):

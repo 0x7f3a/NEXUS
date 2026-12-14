@@ -22,7 +22,8 @@ theme = "dark"
 
 # Recommendation engine
 max_recommendations_per_node = 5
-min_recommendation_score = 0.15
+# 0.30 hides weak matches; lower it to see more candidates
+min_recommendation_score = 0.30
 # auto | token | sentence-transformers
 semantic_backend = "auto"
 # path to a trained ranking model, empty for none
@@ -84,7 +85,7 @@ class Settings:
 
     theme: str = "dark"
     max_recommendations_per_node: int = 5
-    min_recommendation_score: float = 0.15
+    min_recommendation_score: float = 0.30
     semantic_backend: str = "auto"
     ranking_model: str = ""
     allow_network: bool = True
@@ -106,8 +107,7 @@ class Settings:
         raw = (self.ranking_model or "").strip()
         if not raw:
             return None
-        path = Path(raw).expanduser()
-        return path if not path.is_absolute() else path
+        return Path(raw).expanduser()
 
     def with_paths(self, paths: Paths) -> "Settings":
         return replace(self, paths=paths)
@@ -142,18 +142,23 @@ def load_settings(paths: Paths | None = None) -> Settings:
         return Settings(paths=paths)
 
 
+def _toml_string(value: str) -> str:
+    """Escape a value for a TOML basic string (JSON escaping is compatible)."""
+    return '"' + str(value).replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
 def save_settings(settings: Settings) -> None:
     """Persist settings as TOML (a small, explicit writer)."""
     lines = [
         "# NEXUS configuration",
-        f'theme = "{settings.theme}"',
+        f"theme = {_toml_string(settings.theme)}",
         f"max_recommendations_per_node = {settings.max_recommendations_per_node}",
         f"min_recommendation_score = {settings.min_recommendation_score}",
-        f'semantic_backend = "{settings.semantic_backend}"',
-        f'ranking_model = "{settings.ranking_model}"',
+        f"semantic_backend = {_toml_string(settings.semantic_backend)}",
+        f"ranking_model = {_toml_string(settings.ranking_model)}",
         f"allow_network = {'true' if settings.allow_network else 'false'}",
         f"mitre_cache_ttl_days = {settings.mitre_cache_ttl_days}",
-        f'mitre_dataset_url = "{settings.mitre_dataset_url}"',
+        f"mitre_dataset_url = {_toml_string(settings.mitre_dataset_url)}",
         f"autosave_interval_minutes = {settings.autosave_interval_minutes}",
         "",
     ]

@@ -43,3 +43,11 @@ def test_values_are_clamped(paths):
 def test_ranking_model_path_empty(paths):
     settings = Settings(paths=paths)
     assert settings.ranking_model_path is None
+
+
+def test_special_characters_survive_a_save(paths):
+    settings = load_settings(paths)
+    awkward = '/home/analyst/my "models"\\ranking.json'
+    settings.ranking_model = awkward
+    save_settings(settings)
+    assert load_settings(paths).ranking_model == awkward

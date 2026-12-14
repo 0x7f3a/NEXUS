@@ -13,6 +13,7 @@ def build_reasons(
     features: FeatureVector,
     matched_techniques: list[str],
     neighbour_categories: set[NodeCategory],
+    host_platform: str = "",
 ) -> list[str]:
     """Return short statements, each traceable to a real feature."""
     reasons: list[str] = []
@@ -34,10 +35,12 @@ def build_reasons(
         reasons.append("The tool's documented ATT&CK coverage includes " + ", ".join(matched_techniques) + ".")
 
     if features.platform_match:
-        reasons.append(f"The tool documents support for {node.operating_system or 'any platform'}.")
+        reasons.append(
+            f"The tool is listed for this machine's platform ({host_platform or 'any'})."
+        )
     else:
         reasons.append(
-            f"The tool does not document support for '{node.operating_system}'. "
+            f"The tool is not listed for this machine's platform ({host_platform or 'any'}). "
             "Check the prerequisite notes before using it."
         )
 

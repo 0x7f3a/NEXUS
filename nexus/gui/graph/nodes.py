@@ -9,7 +9,33 @@ from PySide6.QtWidgets import QApplication, QGraphicsItem, QGraphicsObject
 from nexus.desktop.theme import COLORS
 
 NODE_WIDTH = 196.0
-NODE_HEIGHT = 84.0
+NODE_HEIGHT = 96.0
+NAME_TOP = 26.0
+NAME_LINE_HEIGHT = 15.0
+NAME_FONT_SIZE = 10.2
+NAME_MAX_LINES = 2
+
+
+def wrap_name(text: str, metrics: QFontMetrics, width: int, max_lines: int = NAME_MAX_LINES) -> list[str]:
+    """Break a node name into at most `max_lines` lines, eliding the last."""
+    words = (text or "").split()
+    if not words:
+        return [""]
+    lines: list[str] = []
+    current = words[0]
+    for index, word in enumerate(words[1:], start=1):
+        trial = f"{current} {word}"
+        if metrics.horizontalAdvance(trial) <= width:
+            current = trial
+            continue
+        lines.append(current)
+        current = word
+        if len(lines) == max_lines - 1:
+            rest = " ".join(words[index:])
+            lines.append(metrics.elidedText(rest, Qt.ElideRight, width))
+            return lines
+    lines.append(current)
+    return lines[:max_lines]
 
 
 class NodeItem(QGraphicsObject):
@@ -119,35 +145,37 @@ class NodeItem(QGraphicsObject):
             metrics.elidedText(label, Qt.ElideRight, int(NODE_WIDTH - 28)),
         )
 
-        # Name
+        # Name, wrapped over two lines when needed
         name_font = QFont(self.base_font)
-        name_font.setPointSizeF(10.2)
+        name_font.setPointSizeF(NAME_FONT_SIZE)
         name_font.setWeight(QFont.DemiBold)
         painter.setFont(name_font)
         painter.setPen(QColor(COLORS.text))
         name_metrics = QFontMetrics(name_font)
-        painter.drawText(
-            QRectF(14, 26, NODE_WIDTH - 28, 20),
-            Qt.AlignLeft | Qt.AlignVCenter,
-            name_metrics.elidedText(self.node.display_name, Qt.ElideRight, int(NODE_WIDTH - 28)),
-        )
+        name_width = int(NODE_WIDTH - 28)
+        for index, line in enumerate(wrap_name(self.node.display_name, name_metrics, name_width)):
+            painter.drawText(
+                QRectF(14, NAME_TOP + index * NAME_LINE_HEIGHT, NODE_WIDTH - 28, NAME_LINE_HEIGHT),
+                Qt.AlignLeft | Qt.AlignVCenter,
+                name_metrics.elidedText(line, Qt.ElideRight, name_width),
+            )
 
         # Divider
         painter.setPen(QPen(QColor("#26262B"), 1))
-        painter.drawLine(QPointF(14, 54), QPointF(NODE_WIDTH - 14, 54))
+        painter.drawLine(QPointF(14, 62), QPointF(NODE_WIDTH - 14, 62))
 
         # Status
         status_colors = {"draft": COLORS.text_dim, "defined": COLORS.gold_muted, "reviewed": COLORS.ok}
         painter.setBrush(QColor(status_colors.get(self.node.status.value, COLORS.text_dim)))
         painter.setPen(Qt.NoPen)
-        painter.drawEllipse(QPointF(17, 66), 2.2, 2.2)
+        painter.drawEllipse(QPointF(17, 75), 2.2, 2.2)
         meta_font = QFont(self.base_font)
         meta_font.setPointSizeF(7.6)
         painter.setFont(meta_font)
         painter.setPen(QColor(COLORS.text_muted))
         status_text = self.node.status.value.upper()
         painter.setPen(QColor(COLORS.text_dim))
-        painter.drawText(QRectF(24, 59, 86, 14), Qt.AlignLeft | Qt.AlignVCenter, status_text)
+        painter.drawText(QRectF(24, 67, 86, 16), Qt.AlignLeft | Qt.AlignVCenter, status_text)
         if self.node.techniques:
             meta_text = f"{len(self.node.techniques)} ATT&CK"
             mono = QFont(self.mono_family)
@@ -156,4 +184,4 @@ class NodeItem(QGraphicsObject):
         else:
             meta_text = (self.node.operating_system or "any").upper()
         painter.setPen(QColor(COLORS.text_dim))
-        painter.drawText(QRectF(104, 58, NODE_WIDTH - 118, 16), Qt.AlignRight | Qt.AlignVCenter, meta_text)
+        painter.drawText(QRectF(104, 67, NODE_WIDTH - 118, 16), Qt.AlignRight | Qt.AlignVCenter, meta_text)
