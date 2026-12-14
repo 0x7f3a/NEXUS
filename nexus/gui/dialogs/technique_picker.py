@@ -79,6 +79,7 @@ class TechniquePickerDialog(QDialog):
 
     def _populate(self) -> None:
         results = self.index.search(self.search.text())
+        available = [technique for technique in results if technique.id not in self.already]
         self.list.clear()
         shown = 0
         for technique in results:
@@ -94,9 +95,11 @@ class TechniquePickerDialog(QDialog):
             item.setToolTip(technique.description)
             self.list.addItem(item)
             shown += 1
-        remaining = max(0, len(results) - shown)
+        remaining = max(0, len(available) - shown)
         if remaining:
-            self.status.setText(f"{shown} of {len(results)} techniques shown. Refine the search to narrow the list.")
+            self.status.setText(
+                f"{shown} of {len(available)} techniques shown. Refine the search to narrow the list."
+            )
         elif not results:
             self.status.setText("No matching techniques.")
         else:

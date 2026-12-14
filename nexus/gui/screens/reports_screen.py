@@ -2,14 +2,11 @@
 
 from __future__ import annotations
 
-from pathlib import Path
-
 from PySide6.QtCore import QUrl, Signal
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout, QWidget
 
 from nexus.desktop.context import AppContext
-from nexus.desktop.theme import COLORS, SPACE
 from nexus.gui.widgets import (
     Banner,
     Card,
@@ -107,6 +104,9 @@ class ReportsScreen(ScrollPage):
     def refresh(self) -> None:
         analysis = self.context.last_analysis
         project = self.context.current_project
+        # Never offer an export for an analysis that belongs to another project.
+        if analysis is not None and (project is None or analysis.project_id != project.id):
+            analysis = None
         if analysis is None:
             self.banner.set_message("Run DONE in a project to generate an analysis and export it.", "info")
             self.summary.setText("No analysis available yet.")

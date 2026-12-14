@@ -31,9 +31,11 @@ def project_from_json(text: str) -> Project:
     if not isinstance(payload, dict):
         raise ProjectFormatError("project root must be a JSON object")
     version = payload.get("schema_version", 0)
-    if not isinstance(version, int) or version > SCHEMA_VERSION:
+    if not isinstance(version, int) or isinstance(version, bool):
+        raise ProjectFormatError(f"project schema version {version!r} is not a number")
+    if version > SCHEMA_VERSION:
         raise ProjectFormatError(
-            f"project schema version {version!r} is newer than this NEXUS build supports"
+            f"project schema version {version} is newer than this NEXUS build supports"
         )
     for forbidden in ("__reduce__", "__class__", "eval", "exec"):
         if forbidden in payload:

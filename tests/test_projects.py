@@ -67,6 +67,13 @@ def test_save_and_load_file(project, tmp_path):
     assert len(loaded.nodes) == len(project.nodes)
 
 
+def test_oversized_field_is_rejected_on_assignment():
+    node = GraphNode(name="a")
+    with pytest.raises(ValueError):
+        node.description = "x" * 4001
+    assert node.description == ""
+
+
 def test_project_rejects_duplicate_nodes_from_json():
     payload = Project(name="x").model_dump(mode="json")
     node = GraphNode(name="a").model_dump(mode="json")

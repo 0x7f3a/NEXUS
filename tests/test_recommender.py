@@ -102,6 +102,15 @@ def test_alternatives_do_not_include_self(catalog, settings):
         assert all(alt["id"] != rec.tool_id for alt in rec.alternatives)
 
 
+def test_alternatives_stay_above_the_cutoff(catalog):
+    settings = Settings()
+    settings.min_recommendation_score = 0.45
+    node = GraphNode(name="Web scan", category=NodeCategory.VULNERABILITY_ASSESSMENT)
+    result = _engine(catalog, settings).recommend_for_node(node)
+    for rec in result.recommendations:
+        assert all(alt["score"] >= settings.min_recommendation_score for alt in rec.alternatives)
+
+
 def test_method_is_labelled_baseline(catalog, settings):
     result = _engine(catalog, settings)
     assert result.method_label == "Deterministic baseline"

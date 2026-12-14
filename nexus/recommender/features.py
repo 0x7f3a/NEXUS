@@ -152,8 +152,9 @@ class FeatureExtractor:
         neighbour_categories: set[NodeCategory] | None = None,
     ) -> FeatureVector:
         node_counter = self.node_counter(node)
-        tool_counter = self.tool_tokens[tool.id]
-        capability_counter = self.capability_tokens[tool.id]
+        capability_counter = self.capability_tokens.get(tool.id) or Counter(
+            tokenize(" ".join(tool.capabilities))
+        )
 
         category_match = 1.0 if node.category in tool.node_categories else 0.0
         platform_match = 1.0 if tool.supports(self.host_platform) else 0.0

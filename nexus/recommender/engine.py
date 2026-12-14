@@ -162,7 +162,11 @@ class RecommendationEngine:
             if score >= self.settings.min_recommendation_score
         ][: self.settings.max_recommendations_per_node]
 
-        candidates: list[tuple[Tool, float]] = [(tool, score) for tool, _f, score in scored]
+        candidates: list[tuple[Tool, float]] = [
+            (tool, score)
+            for tool, _f, score in scored
+            if score >= self.settings.min_recommendation_score
+        ]
         for rank, (tool, features, score) in enumerate(eligible, start=1):
             matched_ids = [technique for technique in node.techniques if technique in tool.mitre_techniques]
             from nexus.recommender.features import matched_capabilities
