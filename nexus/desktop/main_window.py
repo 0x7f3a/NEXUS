@@ -26,9 +26,11 @@ from nexus import APP_DESCRIPTION, APP_NAME, __version__
 from nexus.core.models import Project
 from nexus.desktop.branding import app_icon
 from nexus.desktop.context import AppContext
+from nexus.desktop.shortcuts import NAV_HINTS
 from nexus.desktop.theme import COLORS, SIZES, Typography
 from nexus.desktop.workers import AnalysisWorker
 from nexus.gui.dialogs.project_dialogs import ProjectDialog, ask_text, confirm, error, information
+from nexus.gui.dialogs.shortcuts_dialog import ShortcutsDialog
 from nexus.gui.navigation import NavigationRail
 from nexus.gui.screens.about_screen import AboutScreen
 from nexus.gui.screens.analysis_screen import AnalysisScreen
@@ -96,7 +98,7 @@ class MainWindow(QMainWindow):
         self.analysis = AnalysisScreen(context)
         self.reports = ReportsScreen(context)
         self.settings = SettingsScreen(context)
-        self.about = AboutScreen()
+        self.about = AboutScreen(on_shortcuts=self.show_shortcuts)
         self.screens = {
             "overview": self.overview,
             "projects": self.projects,
@@ -118,6 +120,8 @@ class MainWindow(QMainWindow):
         self.rail.set_workspace_enabled(False)
         self.navigate("overview")
         self._setup_autosave()
+        if context.settings.migration_notice:
+            self.status(context.settings.migration_notice, 12000)
 
     # -- chrome ----------------------------------------------------------
     def _build_topbar(self) -> QFrame:
@@ -163,17 +167,31 @@ class MainWindow(QMainWindow):
         bar.showMessage("Ready. Local analysis only — NEXUS never executes tools.", 8000)
 
     def _install_shortcuts(self) -> None:
+        self._shortcuts: list[QShortcut] = []
         shortcuts = [
             ("Ctrl+N", self.new_project),
+            ("Ctrl+O", lambda: self.navigate("projects")),
             ("Ctrl+S", self.save_current),
             ("Ctrl+Shift+S", self.save_as),
-            ("Ctrl+O", lambda: self.navigate("projects")),
+            ("Ctrl+E", lambda: self.export_report("json")),
+            ("Ctrl+Shift+E", lambda: self.export_report("markdown")),
+            ("F5", self.run_analysis),
             ("Ctrl+Z", self.workspace.undo),
             ("Ctrl+Shift+Z", self.workspace.redo),
+            ("Ctrl+Y", self.workspace.redo),
+            ("Ctrl+Q", self.close),
+            ("Ctrl+/", self.show_shortcuts),
+        ]
+        shortcuts += [
+            (keys, lambda key=key: self.navigate(key)) for key, keys in NAV_HINTS.items()
         ]
         for keys, handler in shortcuts:
             shortcut = QShortcut(QKeySequence(keys), self)
             shortcut.activated.connect(handler)
+            self._shortcuts.append(shortcut)
+
+    def show_shortcuts(self) -> None:
+        ShortcutsDialog(self).exec()
 
     # -- signals ---------------------------------------------------------
     def _connect_signals(self) -> None:
@@ -235,6 +253,8 @@ class MainWindow(QMainWindow):
             self._sync_analysis_screen()
         elif key == "reports":
             self.reports.refresh()
+        elif key == "catalog":
+            self.catalog.refresh()
         elif key == "settings":
             self.settings._refresh_mitre_status()
         self._refresh_project_chip()

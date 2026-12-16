@@ -6,6 +6,7 @@ from PySide6.QtCore import QSize, Qt, QUrl
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout, QWidget
 
+from nexus.catalog.local_tools import InstallStatus
 from nexus.desktop.theme import COLORS, SPACE
 from nexus.gui.widgets import Card, ScoreBar, caption, muted, tool_button
 from nexus.recommender.engine import Recommendation
@@ -27,7 +28,12 @@ def _bullets(items: list[str], limit: int = 0) -> QLabel:
 
 
 class RecommendationCard(Card):
-    def __init__(self, rec: Recommendation, parent: QWidget | None = None) -> None:
+    def __init__(
+        self,
+        rec: Recommendation,
+        parent: QWidget | None = None,
+        install: InstallStatus | None = None,
+    ) -> None:
         super().__init__(parent, padding=18)
         layout = self.body()
         layout.setSpacing(SPACE["sm"])
@@ -86,6 +92,13 @@ class RecommendationCard(Card):
             f"color: {COLORS.ok if rec.platform_compatible else '#C7736A'}; font-size: 10.5px;"
         )
         compatibility.addWidget(compatible)
+        if install is not None:
+            install_label = QLabel(install.short_label)
+            install_label.setToolTip(install.label)
+            install_label.setStyleSheet(
+                f"color: {COLORS.ok if install.installed else COLORS.text_dim}; font-size: 10.5px;"
+            )
+            compatibility.addWidget(install_label)
         compatibility.addStretch(1)
         alternate_text = QLabel(
             "Alternatives: " + ", ".join(str(item["name"]) for item in rec.alternatives)

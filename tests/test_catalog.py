@@ -7,6 +7,7 @@ import json
 import pytest
 
 from nexus.catalog.loader import load_catalog
+from nexus.catalog.local_tools import TOOL_EXECUTABLES, check_tool
 from nexus.catalog.models import Tool
 from nexus.catalog.validator import CatalogError, validate_catalog_payload
 from nexus.core.models import NodeCategory
@@ -88,6 +89,57 @@ def test_loader_rejects_duplicate_ids(tmp_path, catalog):
     path.write_text(json.dumps(payload), encoding="utf-8")
     with pytest.raises(CatalogError):
         load_catalog(path)
+
+
+def test_every_catalog_tool_has_an_executable_mapping(catalog):
+    mapped = set(TOOL_EXECUTABLES)
+    assert {tool.id for tool in catalog.tools} <= mapped
+
+
+def test_install_check_uses_path_lookup_only(catalog):
+    nmap = catalog.get("nmap")
+    asked: list[str] = []
+
+    def fake_which(name):
+        asked.append(name)
+        return "/usr/bin/nmap" if name == "nmap" else None
+
+    status = check_tool(nmap, which=fake_which, host_platform="linux")
+    assert status.state == "installed"
+    assert status.installed is True
+    assert status.detail == "/usr/bin/nmap"
+    assert status.short_label == "Installed: /usr/bin/nmap"
+    assert asked == ["nmap"]
+
+
+def test_install_check_missing_and_unsupported(catalog):
+    nmap = catalog.get("nmap")
+    missing = check_tool(nmap, which=lambda name: None, host_platform="linux")
+    assert missing.state == "missing"
+    assert missing.installed is False
+    assert missing.short_label == "Not found in PATH"
+
+    pingcastle = catalog.get("pingcastle")
+    unsupported = check_tool(
+        pingcastle, which=lambda name: "/must/not/be/used", host_platform="linux"
+    )
+    assert unsupported.state == "unsupported"
+    assert unsupported.installed is False
+
+
+def test_install_check_unknown_tool_id(catalog):
+    tool = Tool(
+        id="unknown-tool",
+        name="Unknown",
+        category="Test",
+        description="Test tool",
+        capabilities=["test"],
+        platforms=["linux"],
+        node_categories=[NodeCategory.CUSTOM],
+        documentation_url="https://example.org",
+    )
+    status = check_tool(tool, which=lambda name: None, host_platform="linux")
+    assert status.state == "unchecked"
 
 
 def test_payload_validator_requires_tools():

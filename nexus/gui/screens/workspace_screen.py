@@ -59,7 +59,7 @@ class WorkspaceScreen(QWidget):
         bar.addWidget(self.connect_button)
 
         self.delete_button = tool_button("Delete", "trash")
-        self.delete_button.setToolTip("Delete the selected stage or connection")
+        self.delete_button.setToolTip("Delete the selected stage or connection (Delete)")
         self.delete_button.clicked.connect(self.delete_selection)
         bar.addWidget(self.delete_button)
 
@@ -99,7 +99,7 @@ class WorkspaceScreen(QWidget):
         self.save_button.clicked.connect(self.save_requested)
         bar.addWidget(self.save_button)
         self.done_button = primary_button("DONE", "check")
-        self.done_button.setToolTip("Validate the graph and generate tool recommendations")
+        self.done_button.setToolTip("Validate the graph and generate tool recommendations (F5)")
         self.done_button.setMinimumWidth(112)
         self.done_button.clicked.connect(self._request_analysis)
         bar.addWidget(self.done_button)

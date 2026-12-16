@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from PySide6.QtCore import Qt, QUrl
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout, QWidget
@@ -12,7 +14,11 @@ from nexus.gui.widgets import Card, LogoMark, ScrollPage, ghost_button, muted
 
 
 class AboutScreen(ScrollPage):
-    def __init__(self, parent: QWidget | None = None) -> None:
+    def __init__(
+        self,
+        parent: QWidget | None = None,
+        on_shortcuts: Callable[[], None] | None = None,
+    ) -> None:
         super().__init__(parent)
         hero = QWidget()
         layout = QHBoxLayout(hero)
@@ -89,6 +95,10 @@ class AboutScreen(ScrollPage):
         attack.clicked.connect(lambda: QDesktopServices.openUrl(QUrl("https://attack.mitre.org/")))
         links.addWidget(repo)
         links.addWidget(attack)
+        if on_shortcuts is not None:
+            shortcuts = ghost_button("Keyboard shortcuts (Ctrl+/)")
+            shortcuts.clicked.connect(lambda: on_shortcuts())
+            links.addWidget(shortcuts)
         links.addStretch(1)
         holder = QWidget()
         holder.setLayout(links)

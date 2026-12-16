@@ -6,6 +6,7 @@ from pathlib import Path
 
 from nexus.core.analysis import AnalysisResult
 from nexus.core.models import Project
+from nexus.storage.atomic import atomic_write_text
 
 
 def _bullets(items: list[str], empty: str = "None recorded.") -> str:
@@ -164,6 +165,5 @@ def format_markdown_report(project: Project, analysis: AnalysisResult) -> str:
 
 def write_markdown_report(project: Project, analysis: AnalysisResult, path: Path) -> Path:
     path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(format_markdown_report(project, analysis), encoding="utf-8")
+    atomic_write_text(path, format_markdown_report(project, analysis))
     return path
