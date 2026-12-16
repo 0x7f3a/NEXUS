@@ -7,6 +7,7 @@ from pathlib import Path
 
 from nexus.core.analysis import AnalysisResult
 from nexus.core.models import Project
+from nexus.storage.atomic import atomic_write_text
 
 
 def build_report_payload(project: Project, analysis: AnalysisResult) -> dict[str, object]:
@@ -69,6 +70,5 @@ def format_json_report(project: Project, analysis: AnalysisResult) -> str:
 
 def write_json_report(project: Project, analysis: AnalysisResult, path: Path) -> Path:
     path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(format_json_report(project, analysis), encoding="utf-8")
+    atomic_write_text(path, format_json_report(project, analysis))
     return path

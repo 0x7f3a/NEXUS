@@ -166,12 +166,33 @@ There are no subcommands. `nexus` opens the desktop window directly. `nexus --ve
 
 ## Graph editor
 
-- Add stage, connect, delete, undo (Ctrl+Z), redo (Ctrl+Shift+Z), save (Ctrl+S).
+- Add stage, connect, delete (Delete), undo (Ctrl+Z), redo (Ctrl+Shift+Z or Ctrl+Y), save (Ctrl+S).
 - Drag a stage to move it; drag empty canvas or use the middle mouse button to pan; wheel to zoom.
 - Fit keeps the graph inside the canvas without zooming past 100%.
 - Node positions are part of the project document.
 - Cycles are allowed and reported as information, because feedback loops are legitimate in plans.
 - The GUI graph and the NetworkX view are rebuilt from the same project model; they cannot diverge.
+
+## Keyboard shortcuts
+
+Open the full list in the app with **Ctrl+/** or the button on the About screen.
+
+| Keys | Action |
+| --- | --- |
+| Ctrl+N / Ctrl+O | New project / open the project library |
+| Ctrl+S / Ctrl+Shift+S | Save the project / export the project to a file |
+| F5 | Run DONE analysis on the open project |
+| Ctrl+E / Ctrl+Shift+E | Export the latest analysis as JSON / Markdown |
+| Ctrl+Z / Ctrl+Shift+Z / Ctrl+Y | Undo / redo |
+| Delete / Esc | Delete the selected item / cancel connect mode (canvas focus) |
+| Ctrl+1 … Ctrl+8 | Overview, Projects, Graph workspace, ATT&CK, Catalog, Analysis, Reports, Settings |
+| F1 | About NEXUS |
+| Ctrl+Q | Quit NEXUS |
+| Ctrl+/ | Show this shortcut list |
+
+Settings files are written atomically, so a failed save keeps the previous file. An old
+config file with the legacy minimum score 0.15 is upgraded once to 0.30 and the status bar
+reports the change. After that, any value you save is kept.
 
 ## MITRE ATT&CK
 
@@ -184,7 +205,10 @@ offline-capable. Refreshing is explicit, opt-in in Settings, and cached locally.
 
 Each entry records category, description, capabilities, platforms, relevant stage categories,
 input requirements, dependencies, limitations, official HTTPS documentation and relevant ATT&CK
-mappings. NEXUS never assumes a tool is installed and never runs one. Extend
+mappings. NEXUS never assumes a tool is installed and never runs one. The catalog screen
+and the recommendation cards show a local install mark: NEXUS looks up the tool's executable
+name in PATH only (`shutil.which`, no execution) and shows "independent check" results as
+installed, not found in PATH, other systems only or not checked. Extend
 `nexus/catalog/data/tools.json`; the loader validates every entry. See the catalog screen in the app.
 
 ## Recommendation engine

@@ -74,6 +74,22 @@ def test_oversized_field_is_rejected_on_assignment():
     assert node.description == ""
 
 
+def test_failed_save_keeps_the_previous_project_file(project, tmp_path, monkeypatch):
+    target = tmp_path / "plan.nexus.json"
+    save_project_file(project, target)
+    original = target.read_text(encoding="utf-8")
+    project.name = "Changed name"
+
+    def fail_replace(src, dst):
+        raise OSError("disk full")
+
+    monkeypatch.setattr("nexus.storage.atomic.os.replace", fail_replace)
+    with pytest.raises(OSError):
+        save_project_file(project, target)
+    assert target.read_text(encoding="utf-8") == original
+    assert [p.name for p in tmp_path.iterdir() if p.name.startswith(".plan.nexus.json.")] == []
+
+
 def test_project_rejects_duplicate_nodes_from_json():
     payload = Project(name="x").model_dump(mode="json")
     node = GraphNode(name="a").model_dump(mode="json")

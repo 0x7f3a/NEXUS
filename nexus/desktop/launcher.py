@@ -71,6 +71,8 @@ def main(argv: list[str] | None = None) -> int:
     settings = load_settings(paths)
     setup_logging(paths.log_file, verbose=args.verbose)
     log.info("starting NEXUS %s on %s", __version__, sys.platform)
+    if settings.migration_notice:
+        log.info("settings upgraded: %s", settings.migration_notice)
 
     if not os.environ.get("QT_QPA_PLATFORM"):
         if not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")):

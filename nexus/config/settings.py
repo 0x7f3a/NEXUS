@@ -7,17 +7,25 @@ XDG base directory variables, with the standard fallbacks.
 
 from __future__ import annotations
 
+import logging
 import os
 import tomllib
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field, fields, replace
 from pathlib import Path
 
+from nexus.storage.atomic import atomic_write_text
+
+log = logging.getLogger(__name__)
+
+CONFIG_VERSION = 2
+LEGACY_MIN_RECOMMENDATION_SCORE = 0.15
 MITRE_DATASET_URL = (
     "https://raw.githubusercontent.com/mitre-attack/attack-stix-data/master/"
     "enterprise-attack/enterprise-attack.json"
 )
 
 DEFAULT_CONFIG_TEXT = """# NEXUS configuration
+config_version = 2
 theme = "dark"
 
 # Recommendation engine
@@ -93,6 +101,8 @@ class Settings:
     mitre_dataset_url: str = MITRE_DATASET_URL
     autosave_interval_minutes: int = 5
     paths: Paths = field(default_factory=default_paths)
+    # Set by load_settings() when an old file was upgraded. Not a config key.
+    migration_notice: str = field(default="", init=False, repr=False, compare=False)
 
     def __post_init__(self) -> None:
         self.max_recommendations_per_node = max(1, min(25, int(self.max_recommendations_per_node)))
@@ -114,33 +124,69 @@ class Settings:
 
 
 def load_settings(paths: Paths | None = None) -> Settings:
-    """Load settings from disk, creating a documented default file once."""
+    """Load settings from disk, creating a documented default file once.
+
+    Configuration files from older NEXUS builds are upgraded in place. The old
+    default minimum score (0.15) becomes 0.30 one time; after that, any value
+    the user saves is kept as written.
+    """
     paths = (paths or default_paths()).ensure()
+    created = False
     if not paths.config_file.exists():
+        created = True
         try:
-            paths.config_file.write_text(DEFAULT_CONFIG_TEXT, encoding="utf-8")
+            atomic_write_text(paths.config_file, DEFAULT_CONFIG_TEXT)
         except OSError:
             # A read-only configuration directory must not stop the application.
             pass
     data: dict[str, object] = {}
-    if paths.config_file.exists():
+    parsed = False
+    if not created and paths.config_file.exists():
         try:
             with paths.config_file.open("rb") as handle:
                 loaded = tomllib.load(handle)
             if isinstance(loaded, dict):
                 data = loaded
+                parsed = True
         except (OSError, tomllib.TOMLDecodeError):
+            # Keep a damaged file untouched; run with defaults for this session.
             data = {}
-    known = {
-        key: value
-        for key, value in data.items()
-        if key in Settings.__dataclass_fields__ and key != "paths"
+    known_keys = {
+        item.name for item in fields(Settings) if item.init and item.name != "paths"
     }
-    try:
-        return Settings(paths=paths, **known)  # type: ignore[arg-type]
-    except (TypeError, ValueError):
-        return Settings(paths=paths)
+    known = {key: value for key, value in data.items() if key in known_keys}
 
+    notice = ""
+    needs_upgrade = False
+    if parsed:
+        version = data.get("config_version", 1)
+        if isinstance(version, bool) or not isinstance(version, int):
+            version = 1
+        if version < CONFIG_VERSION:
+            needs_upgrade = True
+            score = known.get("min_recommendation_score")
+            if (
+                isinstance(score, (int, float))
+                and not isinstance(score, bool)
+                and abs(float(score) - LEGACY_MIN_RECOMMENDATION_SCORE) < 1e-9
+            ):
+                known["min_recommendation_score"] = Settings.min_recommendation_score
+                notice = (
+                    "Settings file upgraded: the old minimum score 0.15 is now 0.30. "
+                    "Change Minimum score in Settings if you need a lower value."
+                )
+    try:
+        settings = Settings(paths=paths, **known)  # type: ignore[arg-type]
+    except (TypeError, ValueError):
+        settings = Settings(paths=paths)
+        notice = ""
+    if needs_upgrade:
+        try:
+            save_settings(settings)
+        except OSError:
+            log.warning("could not write the upgraded settings file", exc_info=True)
+    settings.migration_notice = notice
+    return settings
 
 def _toml_string(value: str) -> str:
     """Escape a value for a TOML basic string (JSON escaping is compatible)."""
@@ -151,6 +197,7 @@ def save_settings(settings: Settings) -> None:
     """Persist settings as TOML (a small, explicit writer)."""
     lines = [
         "# NEXUS configuration",
+        f"config_version = {CONFIG_VERSION}",
         f"theme = {_toml_string(settings.theme)}",
         f"max_recommendations_per_node = {settings.max_recommendations_per_node}",
         f"min_recommendation_score = {settings.min_recommendation_score}",
@@ -163,4 +210,4 @@ def save_settings(settings: Settings) -> None:
         "",
     ]
     settings.paths.ensure()
-    settings.paths.config_file.write_text("\n".join(lines), encoding="utf-8")
+    atomic_write_text(settings.paths.config_file, "\n".join(lines))

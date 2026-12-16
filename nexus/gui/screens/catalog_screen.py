@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from PySide6.QtCore import Qt, QUrl
-from PySide6.QtGui import QDesktopServices
+from PySide6.QtGui import QColor, QDesktopServices
 from PySide6.QtWidgets import (
     QComboBox,
     QFrame,
@@ -22,8 +22,16 @@ from PySide6.QtWidgets import (
 from nexus.desktop.context import AppContext
 from nexus.desktop.theme import COLORS, SPACE
 from nexus.gui.widgets import Card, muted, primary_button
+from nexus.catalog.local_tools import InstallStatus, check_tool
 from nexus.catalog.models import Tool
+from nexus.recommender.features import current_host_platform
 
+INSTALL_CHIP_TEXT = {
+    "installed": "installed",
+    "missing": "not found in PATH",
+    "unsupported": "other systems only",
+    "unchecked": "not checked",
+}
 
 class CatalogScreen(QWidget):
     def __init__(self, context: AppContext, parent: QWidget | None = None) -> None:
@@ -92,16 +100,52 @@ class CatalogScreen(QWidget):
         root.addWidget(splitter, 1)
 
         self._tools: list[Tool] = []
+        self._install: dict[str, InstallStatus] = {}
+        self.refresh_installed()
         self._render_list()
+
+    def refresh_installed(self) -> None:
+        """Look up each catalog tool in PATH. Read-only: no tool is started."""
+        host = current_host_platform()
+        self._install = {
+            tool.id: check_tool(tool, host_platform=host) for tool in self.context.catalog.tools
+        }
+
+    def refresh(self) -> None:
+        """Re-check PATH and re-render, keeping the selected tool when possible."""
+        current_item = self.list.currentItem()
+        current = current_item.data(Qt.UserRole) if current_item is not None else None
+        self.refresh_installed()
+        self._render_list()
+        if current:
+            for row in range(self.list.count()):
+                if self.list.item(row).data(Qt.UserRole) == current:
+                    self.list.setCurrentRow(row)
+                    break
+
+    def _status(self, tool_id: str) -> InstallStatus | None:
+        return self._install.get(tool_id)
 
     def _render_list(self) -> None:
         tools = self.context.catalog.search(self.search.text(), self.category.currentData() or "")
         self._tools = tools
+        found = sum(1 for tool in tools if (self._status(tool.id) or InstallStatus("unchecked", "")).installed)
+        self.subtitle.setText(
+            f"{len(tools)} tools shown · {found} found in PATH on this machine. "
+            "Metadata only — NEXUS never installs or runs them."
+        )
         self.list.blockSignals(True)
         self.list.clear()
         for tool in tools:
-            item = QListWidgetItem(tool.name)
-            item.setToolTip(tool.description)
+            status = self._status(tool.id)
+            label = f"{tool.name}  ·  installed" if status is not None and status.installed else tool.name
+            item = QListWidgetItem(label)
+            tooltip = tool.description
+            if status is not None:
+                tooltip = f"{tooltip}\n{status.label}"
+            item.setToolTip(tooltip)
+            if status is not None and status.installed:
+                item.setForeground(QColor(COLORS.ok))
             item.setData(Qt.UserRole, tool.id)
             self.list.addItem(item)
         self.list.blockSignals(False)
@@ -178,6 +222,14 @@ class CatalogScreen(QWidget):
             chip = QLabel(platform)
             chip.setProperty("role", "chip")
             platforms.addWidget(chip)
+        status = self._status(tool.id)
+        if status is not None:
+            install_chip = QLabel(INSTALL_CHIP_TEXT.get(status.state, status.state))
+            install_chip.setProperty("role", "chip")
+            install_chip.setToolTip(status.label)
+            if status.installed:
+                install_chip.setStyleSheet(f"color: {COLORS.ok};")
+            platforms.addWidget(install_chip)
         platforms.addStretch(1)
         platform_holder = QWidget()
         platform_holder.setLayout(platforms)
@@ -189,6 +241,9 @@ class CatalogScreen(QWidget):
         desc.setWordWrap(True)
         description.body().addWidget(desc)
         self.detail_layout.addWidget(description)
+
+        if status is not None:
+            self.detail_layout.addWidget(self._section("Local install status", status.label))
 
         self.detail_layout.addWidget(self._bullets("Capabilities", tool.capabilities))
         self.detail_layout.addWidget(self._bullets("Prerequisites and dependencies", [*tool.input_requirements, *tool.dependencies]))

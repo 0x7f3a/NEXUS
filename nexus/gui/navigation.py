@@ -6,6 +6,7 @@ from PySide6.QtCore import QEasingCurve, QParallelAnimationGroup, QPropertyAnima
 from PySide6.QtWidgets import QFrame, QLabel, QVBoxLayout, QWidget
 
 from nexus import __version__
+from nexus.desktop.shortcuts import NAV_HINTS
 from nexus.desktop.theme import COLORS, SIZES
 from nexus.gui.widgets import LogoButton, NavButton
 
@@ -42,6 +43,9 @@ class NavigationRail(QFrame):
         self.buttons: dict[str, NavButton] = {}
         for key, title, icon in NAV_ITEMS:
             button = NavButton(key, title, icon)
+            hint = NAV_HINTS.get(key)
+            if hint:
+                button.setToolTip(f"{title} ({hint})")
             button.set_expanded(False)
             button.clicked.connect(self.navigate)
             layout.addWidget(button)
@@ -96,6 +100,8 @@ class NavigationRail(QFrame):
 
     def set_workspace_enabled(self, enabled: bool) -> None:
         self.buttons["workspace"].setEnabled(enabled)
+        hint = NAV_HINTS.get("workspace", "")
+        label = f"Graph workspace ({hint})" if hint else "Graph workspace"
         self.buttons["workspace"].setToolTip(
-            "Graph workspace" if enabled else "Open or create a project first"
+            label if enabled else "Open or create a project first"
         )

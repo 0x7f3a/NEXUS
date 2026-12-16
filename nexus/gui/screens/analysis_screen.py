@@ -17,6 +17,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from nexus.catalog.local_tools import check_tool
 from nexus.core.analysis import AnalysisResult
 from nexus.core.models import Project
 from nexus.desktop.context import AppContext
@@ -69,8 +70,10 @@ class AnalysisScreen(QWidget):
         self.rerun_button = secondary_button("Run again")
         self.rerun_button.clicked.connect(self.rerun_requested)
         self.json_button = secondary_button("Export JSON", "download")
+        self.json_button.setToolTip("Export the latest analysis as JSON (Ctrl+E)")
         self.json_button.clicked.connect(lambda: self.export_requested.emit("json"))
         self.md_button = primary_button("Export Markdown", "download")
+        self.md_button.setToolTip("Export the latest analysis as Markdown (Ctrl+Shift+E)")
         self.md_button.clicked.connect(lambda: self.export_requested.emit("markdown"))
         header_layout.addWidget(self.rerun_button, 0, Qt.AlignTop)
         header_layout.addWidget(self.json_button, 0, Qt.AlignTop)
@@ -293,7 +296,9 @@ class AnalysisScreen(QWidget):
             return
 
         for rec in node.recommendations:
-            self.cards_layout.addWidget(RecommendationCard(rec))
+            tool = self.context.catalog.get(rec.tool_id)
+            install = check_tool(tool) if tool is not None else None
+            self.cards_layout.addWidget(RecommendationCard(rec, install=install))
         notes = Card(padding=14)
         eyebrow = QLabel("METHOD NOTES")
         eyebrow.setProperty("role", "caption")

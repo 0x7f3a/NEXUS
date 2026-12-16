@@ -3,14 +3,13 @@
 from __future__ import annotations
 
 import json
-import os
-import tempfile
 from pathlib import Path
 from typing import Any
 
 from pydantic import ValidationError
 
 from nexus.core.models import SCHEMA_VERSION, Project
+from nexus.storage.atomic import atomic_write_text
 
 MAX_IMPORT_BYTES = 8 * 1024 * 1024
 
@@ -66,19 +65,4 @@ def load_project_file(path: Path) -> Project:
 
 def save_project_file(project: Project, path: Path) -> None:
     """Write atomically so an interrupted save cannot corrupt the previous file."""
-    path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    text = project_to_json(project)
-    handle = tempfile.NamedTemporaryFile(
-        "w", encoding="utf-8", dir=path.parent, prefix=f".{path.name}.", delete=False
-    )
-    try:
-        with handle:
-            handle.write(text)
-        os.replace(handle.name, path)
-    except OSError:
-        try:
-            os.unlink(handle.name)
-        except OSError:
-            pass
-        raise
+    atomic_write_text(Path(path), project_to_json(project))
