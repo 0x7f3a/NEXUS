@@ -96,6 +96,20 @@ def test_damaged_config_file_is_not_overwritten(paths):
     assert paths.config_file.read_text(encoding="utf-8") == before
 
 
+def test_invalid_value_in_old_config_is_not_overwritten(paths):
+    original = (
+        "max_recommendations_per_node = 7\n"
+        'min_recommendation_score = "bad"\n'
+        'theme = "custom"\n'
+    )
+    paths.config_file.write_text(original, encoding="utf-8")
+    settings = load_settings(paths)
+    assert settings.min_recommendation_score == 0.30
+    assert settings.max_recommendations_per_node == 5
+    assert "invalid value" in settings.migration_notice
+    assert paths.config_file.read_text(encoding="utf-8") == original
+
+
 def test_failed_settings_save_keeps_the_previous_file(paths, monkeypatch):
     settings = load_settings(paths)
     original = paths.config_file.read_text(encoding="utf-8")

@@ -24,8 +24,8 @@ MITRE_DATASET_URL = (
     "enterprise-attack/enterprise-attack.json"
 )
 
-DEFAULT_CONFIG_TEXT = """# NEXUS configuration
-config_version = 2
+DEFAULT_CONFIG_TEXT = f"""# NEXUS configuration
+config_version = {CONFIG_VERSION}
 theme = "dark"
 
 # Recommendation engine
@@ -178,8 +178,13 @@ def load_settings(paths: Paths | None = None) -> Settings:
     try:
         settings = Settings(paths=paths, **known)  # type: ignore[arg-type]
     except (TypeError, ValueError):
+        # Keep a file with an invalid value untouched; use defaults for this session.
         settings = Settings(paths=paths)
-        notice = ""
+        needs_upgrade = False
+        notice = (
+            "The settings file has an invalid value. NEXUS uses defaults for this "
+            "session and leaves the file unchanged."
+        )
     if needs_upgrade:
         try:
             save_settings(settings)

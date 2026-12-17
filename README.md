@@ -190,10 +190,6 @@ Open the full list in the app with **Ctrl+/** or the button on the About screen.
 | Ctrl+Q | Quit NEXUS |
 | Ctrl+/ | Show this shortcut list |
 
-Settings files are written atomically, so a failed save keeps the previous file. An old
-config file with the legacy minimum score 0.15 is upgraded once to 0.30 and the status bar
-reports the change. After that, any value you save is kept.
-
 ## MITRE ATT&CK
 
 The bundled snapshot is generated from the official MITRE `attack-stix-data` enterprise bundle and
@@ -247,7 +243,10 @@ reports. Explanations are generated from the actual feature values. See
 - SQLite database: `~/.local/share/nexus/nexus.sqlite3` (projects, activity, report history).
 - Portable JSON project files: `.nexus.json`, validated on import; unknown fields, duplicate node
   ids, dangling edges, newer schema versions and forbidden keys are rejected.
-- Atomic file writes; malformed projects never crash the app.
+- Atomic file writes for settings, projects and reports; a failed save keeps the previous file.
+- Malformed projects never crash the app. An old settings file with the legacy minimum score 0.15
+  is upgraded once to 0.30 and the status bar reports the change. After that, any saved value is
+  kept. A damaged or invalid settings file is never overwritten.
 - Format reference: [docs/PROJECT_FORMAT.md](docs/PROJECT_FORMAT.md).
 
 ## Reports

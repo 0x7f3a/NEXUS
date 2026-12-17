@@ -129,7 +129,11 @@ class CatalogScreen(QWidget):
     def _render_list(self) -> None:
         tools = self.context.catalog.search(self.search.text(), self.category.currentData() or "")
         self._tools = tools
-        found = sum(1 for tool in tools if (self._status(tool.id) or InstallStatus("unchecked", "")).installed)
+        found = sum(
+            1
+            for tool in tools
+            if (status := self._install.get(tool.id)) is not None and status.installed
+        )
         self.subtitle.setText(
             f"{len(tools)} tools shown · {found} found in PATH on this machine. "
             "Metadata only — NEXUS never installs or runs them."

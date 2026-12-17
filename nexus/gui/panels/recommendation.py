@@ -92,7 +92,8 @@ class RecommendationCard(Card):
             f"color: {COLORS.ok if rec.platform_compatible else '#C7736A'}; font-size: 10.5px;"
         )
         compatibility.addWidget(compatible)
-        if install is not None:
+        # Unsupported tools already say "Not listed for this machine" above.
+        if install is not None and install.state != "unsupported":
             install_label = QLabel(install.short_label)
             install_label.setToolTip(install.label)
             install_label.setStyleSheet(
